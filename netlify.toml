@@ -1,0 +1,11 @@
+# Netlify config for Santa Gift Rush
+# Static site, no build step. Server Functions live in netlify/functions/.
+
+[build]
+  functions = "netlify/functions"
+
+# No caching of the HTML shell so the daily route always loads fresh.
+[[headers]]
+  for = "/index.html"
+  [headers.values]
+    Cache-Control = "public, max-age=0, must-revalidate"

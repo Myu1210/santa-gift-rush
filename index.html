@@ -1,0 +1,946 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Santa Gift Rush — 12 Days of Christmas</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect x='8' y='20' width='48' height='36' fill='%23e53935'/%3E%3Crect x='28' y='20' width='8' height='36' fill='%23ffd54f'/%3E%3Crect x='8' y='32' width='48' height='8' fill='%23ffd54f'/%3E%3Ccircle cx='24' cy='14' r='8' fill='%23ffd54f'/%3E%3Ccircle cx='40' cy='14' r='8' fill='%23ffd54f'/%3E%3C/svg%3E">
+<meta name="description" content="Santa's workshop needs you! 12 days of Christmas: catch falling gifts, drag bare boxes to the wrapping bench, dodge the coal, and beat the world on today's route.">
+<style>
+  :root{
+    --red:#c62828; --red-dark:#8e0000; --green:#2e7d32; --gold:#ffb300;
+    --cream:#fff8e1; --ink:#1c2733; --panel:rgba(12,22,38,.82);
+  }
+  *{box-sizing:border-box; margin:0; padding:0; -webkit-tap-highlight-color:transparent;}
+  body{
+    font-family:"Trebuchet MS","Segoe UI",Verdana,sans-serif;
+    background:linear-gradient(180deg,#0b1e3a 0%,#123a5c 55%,#1b4d6b 100%);
+    color:var(--cream); min-height:100vh; display:flex; flex-direction:column; align-items:center;
+  }
+  header{width:100%; max-width:980px; padding:14px 16px 4px; display:flex; align-items:baseline; justify-content:space-between; gap:10px;}
+  header h1{font-size:clamp(22px,4.5vw,34px); letter-spacing:.5px; color:#fff; text-shadow:0 2px 0 var(--red-dark),0 0 18px rgba(255,179,0,.45);}
+  header h1 .sub{display:block; font-size:clamp(12px,2.4vw,15px); color:var(--gold); letter-spacing:2px; text-transform:uppercase; text-shadow:none;}
+  .mute{cursor:pointer; background:var(--panel); color:var(--cream); border:1px solid rgba(255,255,255,.35);
+    border-radius:999px; padding:6px 14px; font-size:14px; font-family:inherit;}
+  .mute:hover{border-color:var(--gold);}
+  main{width:100%; max-width:980px; padding:8px 16px 24px; display:grid; grid-template-columns:minmax(0,1fr) 300px; gap:16px; align-items:start;}
+  @media (max-width:760px){ main{grid-template-columns:1fr;} }
+  .stage{position:relative; width:100%; max-width:560px; margin:0 auto; border-radius:16px; overflow:hidden;
+    box-shadow:0 12px 40px rgba(0,0,0,.5), 0 0 0 3px rgba(255,179,0,.35); touch-action:none; background:#0b1e3a;}
+  canvas{display:block; width:100%; height:auto;}
+  .hud{position:absolute; top:0; left:0; right:0; display:flex; justify-content:space-between; gap:6px; padding:10px 12px;
+    font-weight:bold; font-size:14px; pointer-events:none; text-shadow:0 1px 3px rgba(0,0,0,.8);}
+  .hud .pill{background:var(--panel); border-radius:999px; padding:5px 11px; border:1px solid rgba(255,255,255,.25); white-space:nowrap;}
+  .hud #timePill.warn{background:#b71c1c; animation:pulse .5s infinite alternate;}
+  @keyframes pulse{from{transform:scale(1);}to{transform:scale(1.08);}}
+  .hud #comboPill{color:var(--gold); visibility:hidden;}
+  .hud #comboPill.on{visibility:visible;}
+  .meter{position:absolute; left:12px; right:12px; bottom:10px; pointer-events:none;}
+  .meter .label{font-size:11px; letter-spacing:1px; text-transform:uppercase; display:flex; justify-content:space-between; text-shadow:0 1px 3px rgba(0,0,0,.9); margin-bottom:3px;}
+  .meter .bar{height:8px; border-radius:99px; background:rgba(0,0,0,.55); overflow:hidden; border:1px solid rgba(255,255,255,.3);}
+  .meter .fill{height:100%; width:100%; border-radius:99px; background:linear-gradient(90deg,#8e0000,#ffb300 45%,#2e7d32); transition:width .3s;}
+  .overlay{position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center;
+    text-align:center; gap:11px; padding:20px; background:rgba(6,14,28,.78);}
+  .overlay.hidden{display:none;}
+  .overlay h2{font-size:clamp(24px,6vw,34px); color:#fff; text-shadow:0 2px 0 var(--red-dark);}
+  .overlay p{font-size:15px; line-height:1.5; max-width:430px;}
+  .overlay .story{font-style:italic; color:#ffe082;}
+  .btn{cursor:pointer; font-family:inherit; font-size:17px; font-weight:bold; color:#fff; background:linear-gradient(180deg,#e53935,#b71c1c);
+    border:none; border-radius:999px; padding:13px 30px; box-shadow:0 4px 0 #7f0000, 0 6px 16px rgba(0,0,0,.4);}
+  .btn:active{transform:translateY(3px); box-shadow:0 1px 0 #7f0000;}
+  .btn.ghost{background:rgba(255,255,255,.14); box-shadow:none; border:1px solid rgba(255,255,255,.5); font-size:14px; padding:9px 20px;}
+  .btn:disabled{opacity:.5; cursor:default;}
+  .legend{display:flex; flex-wrap:wrap; gap:6px 14px; justify-content:center; font-size:13px;}
+  .legend span{white-space:nowrap;}
+  .swatch{display:inline-block; width:13px; height:13px; border-radius:3px; vertical-align:-2px; margin-right:4px;}
+  input[type=text]{font-family:inherit; font-size:17px; padding:10px 14px; border-radius:10px; border:2px solid var(--gold);
+    background:#fff; color:var(--ink); width:190px; text-align:center; text-transform:uppercase;}
+  .big-score{font-size:52px; font-weight:bold; color:var(--gold); text-shadow:0 3px 0 rgba(0,0,0,.5); line-height:1;}
+  .title-earned{font-size:19px; color:#ffe082; font-weight:bold;}
+  .stats{display:flex; gap:18px; font-size:14px; flex-wrap:wrap; justify-content:center;}
+  .stats b{color:#fff;}
+  .rank-note{font-size:14px; color:#a5d6a7; min-height:20px;}
+  .advent{display:flex; gap:5px; justify-content:center; flex-wrap:wrap; max-width:340px;}
+  .advent i{width:24px; height:24px; border-radius:6px; display:flex; align-items:center; justify-content:center;
+    font-style:normal; font-size:12px; font-weight:bold; background:rgba(255,255,255,.12); color:#90a4ae; border:1px solid rgba(255,255,255,.25);}
+  .advent i.done{background:var(--gold); color:var(--ink); border-color:var(--gold);}
+  .advent i.now{background:var(--red); color:#fff; border-color:#fff; animation:pulse .6s infinite alternate;}
+  aside{display:flex; flex-direction:column; gap:14px;}
+  .card{background:var(--panel); border:1px solid rgba(255,255,255,.18); border-radius:14px; padding:14px 16px;}
+  .card h3{font-size:15px; letter-spacing:1px; text-transform:uppercase; color:var(--gold); margin-bottom:8px;}
+  .card p{font-size:14px; line-height:1.55;}
+  .card .muted{color:#b0bec5; font-size:13px;}
+  ol.board{list-style:none; font-size:14px;}
+  ol.board li{display:flex; justify-content:space-between; gap:8px; padding:5px 2px; border-bottom:1px dashed rgba(255,255,255,.15);}
+  ol.board li:last-child{border-bottom:none;}
+  ol.board li.me{color:var(--gold); font-weight:bold;}
+  ol.board .nm{overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
+  .tabs{display:flex; gap:6px; margin-bottom:8px;}
+  .tabs button{cursor:pointer; font-family:inherit; font-size:12px; padding:5px 12px; border-radius:99px; border:1px solid rgba(255,255,255,.35); background:transparent; color:var(--cream);}
+  .tabs button.on{background:var(--gold); color:var(--ink); border-color:var(--gold); font-weight:bold;}
+  footer{width:100%; max-width:980px; padding:0 16px 20px; font-size:12px; color:#90a4ae; text-align:center; line-height:1.6;}
+</style>
+</head>
+<body>
+<header>
+  <h1>Santa Gift Rush<span class="sub">12 Days of Christmas &middot; Beat the world</span></h1>
+  <button class="mute" id="muteBtn" type="button">Sound: on</button>
+</header>
+
+<main>
+  <div class="stage" id="stage">
+    <canvas id="game" width="720" height="960"></canvas>
+    <div class="hud">
+      <span class="pill" id="dayPill">Day 1/12</span>
+      <span class="pill" id="scorePill">Score 0</span>
+      <span class="pill" id="comboPill">Combo x2</span>
+      <span class="pill" id="quotaPill">Gifts 0/5</span>
+      <span class="pill" id="timePill">0:30</span>
+    </div>
+    <div class="meter">
+      <div class="label"><span>Naughty</span><span id="niceLabel">Nice-O-Meter 100%</span><span>Nice</span></div>
+      <div class="bar"><div class="fill" id="niceFill"></div></div>
+    </div>
+
+    <div class="overlay" id="startScreen">
+      <h2>Save Christmas!</h2>
+      <p class="story">Santa's sleigh hit a snowstorm over the village. For 12 days, gifts rain down on the workshop yard — catch them, wrap the bare ones, and don't let the coal ruin Christmas.</p>
+      <p><b>How to play:</b> move the sack with mouse, touch, or arrow keys. Catch gifts. <b>Drag brown boxes to the wrapping bench</b> to wrap them for bonus points. Dodge the coal!</p>
+      <div class="legend">
+        <span><i class="swatch" style="background:#e53935"></i>Gift 10</span>
+        <span><i class="swatch" style="background:#43a047"></i>Gift 20</span>
+        <span><i class="swatch" style="background:#1e88e5"></i>Gift 30</span>
+        <span><i class="swatch" style="background:#ffb300"></i>Golden 50</span>
+        <span><i class="swatch" style="background:#8d6e63"></i>Bare: drag to bench 25</span>
+        <span><i class="swatch" style="background:#212121"></i>Coal −15</span>
+        <span>★ Magnet &nbsp;🛡 Shield &nbsp;❄ Slow-mo &nbsp;✦ 2x Star</span>
+      </div>
+      <div class="advent" id="adventStart"></div>
+      <button class="btn" id="startBtn" type="button">Start Day 1 — no signup, just play</button>
+      <p style="font-size:12px;color:#b0bec5" id="bestLine">Today's route is the same for everyone — beat the world.</p>
+    </div>
+
+    <div class="overlay hidden" id="dayScreen">
+      <h2 id="dayTitle">Day 1 complete!</h2>
+      <div class="advent" id="adventDay"></div>
+      <p id="dayText"></p>
+      <div class="stats" id="dayStats"></div>
+      <div>
+        <button class="btn" id="nextBtn" type="button">Next day</button>
+        <button class="btn ghost" id="finishBtn" type="button">Save score &amp; finish</button>
+      </div>
+    </div>
+
+    <div class="overlay hidden" id="endScreen">
+      <h2 id="endTitle">Christmas is saved!</h2>
+      <div class="big-score" id="finalScore">0</div>
+      <div class="title-earned" id="elfTitle"></div>
+      <div class="stats">
+        <span>Days done <b id="statDays">0</b></span>
+        <span>Gifts <b id="statGifts">0</b></span>
+        <span>Wrapped <b id="statWrapped">0</b></span>
+        <span>Coal <b id="statCoal">0</b></span>
+        <span>Best combo <b id="statCombo">0</b></span>
+        <span>Nice <b id="statNice">100%</b></span>
+      </div>
+      <div id="saveRow">
+        <input type="text" id="nameInput" maxlength="12" placeholder="YOUR ELF NAME" autocomplete="off">
+        <button class="btn" id="saveBtn" type="button">Save score</button>
+      </div>
+      <div class="rank-note" id="rankNote"></div>
+      <div>
+        <button class="btn ghost" id="shareBtn" type="button">Copy share text</button>
+        <button class="btn" id="againBtn" type="button">Play again</button>
+      </div>
+    </div>
+  </div>
+
+  <aside>
+    <div class="card">
+      <h3>Daily leaderboard — beat the world</h3>
+      <div class="tabs">
+        <button id="tabToday" class="on" type="button">Today</button>
+        <button id="tabAll" type="button">All-time</button>
+      </div>
+      <ol class="board" id="board"><li>Loading…</li></ol>
+      <p class="muted" id="boardNote" style="margin-top:8px"></p>
+    </div>
+    <div class="card">
+      <h3>How the daily route works</h3>
+      <p>Every day the Netlify Server Function deals one <b>daily seed</b>. The same seed drives the falling pattern for every player, so today's leaderboard is a fair race on the same route. Scores are stored in <b>Netlify Blobs</b> — no account, no sign-up, just play.</p>
+      <p class="muted" style="margin-top:6px">Seed for today: <span id="seedLine">…</span></p>
+    </div>
+    <div class="card">
+      <h3>Your workshop grows</h3>
+      <p>Finish days to decorate the yard: Day 3 plants the Christmas tree, Day 5 lights it up, Day 7 builds the snowman, Day 10 crowns the tree with a star. Finish all 12 days and Christmas is saved.</p>
+      <p style="margin-top:6px">Elf titles depend on your Nice-O-Meter: 95%+ Santa's Star Elf · 80%+ Head Elf · 60%+ Trusted Elf · 40%+ Elf in Training · below that, Coal Keeper.</p>
+    </div>
+  </aside>
+</main>
+
+<footer>
+  Santa Gift Rush — an original game. All art is drawn in code (canvas + CSS); no third-party images, characters, or brands.
+  The jingle is an original WebAudio arrangement of "Jingle Bells" (public domain, 1857).
+  Built for Netlify Unwrapped Track 1 (Gifting or Games) with a Netlify Server Function + Netlify Blobs leaderboard.
+</footer>
+<script>
+"use strict";
+/* Santa Gift Rush — 12 Days of Christmas. All art drawn on canvas; no images. */
+const W = 720, H = 960, DAY_SECONDS = 30, DAYS = 12;
+const FN_URL = "/.netlify/functions/leaderboard";
+const $ = (id) => document.getElementById(id);
+const quotaFor = (day) => 4 + day; // Day 1: 5 gifts ... Day 12: 16 gifts
+
+/* ---------- utils: seeded RNG (daily route) ---------- */
+function hashSeed(str){ let h = 0x811c9dc5; for(let i=0;i<str.length;i++){ h ^= str.charCodeAt(i); h = Math.imul(h, 0x01000193); } return h >>> 0; }
+function mulberry32(a){ return function(){ a |= 0; a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+const todayStr = () => new Date().toISOString().slice(0, 10);
+let rng = mulberry32(hashSeed(todayStr())); // local fallback; server seed replaces it when fetched
+
+/* ---------- audio: SFX + holiday music (WebAudio, no assets) ---------- */
+let audioCtx = null, muted = false;
+function ac(){ if(!audioCtx){ try{ audioCtx = new (window.AudioContext || window.webkitAudioContext)(); }catch(e){} } if(audioCtx && audioCtx.state === "suspended") audioCtx.resume(); return audioCtx; }
+function tone(freq, dur, type, vol, when, dest){
+  if(muted) return; const c = ac(); if(!c) return;
+  const t = c.currentTime + (when || 0);
+  const o = c.createOscillator(), g = c.createGain();
+  o.type = type || "sine"; o.frequency.setValueAtTime(freq, t);
+  g.gain.setValueAtTime(vol || 0.12, t); g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+  o.connect(g); g.connect(dest || c.destination); o.start(t); o.stop(t + dur + 0.02);
+}
+const sfx = {
+  catch(combo){ const base = 520 + Math.min(combo, 12) * 32; tone(base, .12, "triangle", .14); tone(base * 1.5, .16, "sine", .10, .05); },
+  gold(){ [880, 1108, 1318, 1760].forEach((f, i) => tone(f, .18, "triangle", .12, i * .06)); },
+  coal(){ tone(110, .25, "sawtooth", .16); tone(70, .3, "square", .10, .02); },
+  power(){ [523, 659, 784].forEach((f, i) => tone(f, .14, "sine", .12, i * .05)); },
+  wrap(){ [659, 784, 1046].forEach((f, i) => tone(f, .15, "triangle", .12, i * .05)); },
+  tick(){ tone(980, .06, "square", .06); },
+  dayDone(){ [523, 659, 784, 1046, 1318].forEach((f, i) => tone(f, .3, "triangle", .12, i * .1)); },
+  fail(){ [392, 330, 262].forEach((f, i) => tone(f, .3, "sine", .12, i * .12)); }
+};
+/* Jingle Bells (public domain, 1857) — [midi, beats], chorus, 64 beats loop. */
+const MELODY = [
+  [76,1],[76,1],[76,2],[76,1],[76,1],[76,2],[76,1],[79,1],[72,1],[74,1],[76,4],
+  [77,1],[77,1],[77,1],[77,1],[77,1],[76,1],[76,1],[76,1],[76,1],[74,1],[74,1],[76,1],[74,2],[67,2],
+  [76,1],[76,1],[76,2],[76,1],[76,1],[76,2],[76,1],[79,1],[72,1],[74,1],[76,4],
+  [77,1],[77,1],[77,1],[77,1],[77,1],[76,1],[76,1],[76,1],[79,1],[79,1],[77,1],[74,2],[72,2]
+];
+const BASS = [48,48,48,48,53,48,55,48,48,48,48,48,53,55,48,48]; // one root note per bar
+const midiHz = (m) => 440 * Math.pow(2, (m - 69) / 12);
+const music = { on: false, timer: null, nextTime: 0, beat: 0, bpm: 132 };
+function musicStart(){
+  const c = ac(); if(!c || music.on) return;
+  music.on = true; music.nextTime = c.currentTime + 0.1; music.beat = 0;
+  const beatLen = 60 / music.bpm;
+  music.timer = setInterval(() => {
+    if(!music.on || muted) { music.nextTime = Math.max(music.nextTime, ac() ? ac().currentTime + 0.05 : 0); if(!music.on) return; }
+    const c2 = ac(); if(!c2) return;
+    while(music.nextTime < c2.currentTime + 0.35){
+      const idx = music.beat % MELODY.length;
+      const [note, beats] = MELODY[idx];
+      const when = music.nextTime - c2.currentTime;
+      tone(midiHz(note), beats * beatLen * 0.92, "triangle", 0.05, when);
+      if(music.beat % 4 === 0){ // bass on each bar
+        const bar = Math.floor(music.beat / 4) % BASS.length;
+        tone(midiHz(BASS[bar]), beatLen * 3.6, "sine", 0.05, when);
+      }
+      music.nextTime += beats * beatLen;
+      music.beat++;
+    }
+  }, 90);
+}
+function musicStop(){ music.on = false; if(music.timer){ clearInterval(music.timer); music.timer = null; } }
+$("muteBtn").addEventListener("click", () => {
+  muted = !muted; $("muteBtn").textContent = muted ? "Sound: off" : "Sound: on";
+  if(muted) musicStop(); else if(state.mode === "playing") musicStart();
+});
+
+/* ---------- game state ---------- */
+const canvas = $("game"), ctx = canvas.getContext("2d");
+const dpr = Math.min(window.devicePixelRatio || 1, 2);
+canvas.width = W * dpr; canvas.height = H * dpr; ctx.scale(dpr, dpr);
+const GROUND_Y = H - 96;
+const BENCH = { x0: W - 208, y0: GROUND_Y - 138, x1: W - 8, y1: H - 8 };
+const state = {
+  mode: "menu", day: 1, daysDone: 0, totalScore: 0, dayScore: 0, dayGifts: 0,
+  time: DAY_SECONDS, score: 0, combo: 0, bestCombo: 0,
+  gifts: 0, wrapped: 0, coal: 0, mult: 1, shake: 0,
+  magnetUntil: 0, slowUntil: 0, doubleUntil: 0, shield: false,
+  basketX: W / 2, basketTX: W / 2, elapsed: 0, spawnT: 0, lastTs: 0,
+  sleighT: 8, sleighX: null, seed: hashSeed(todayStr()), saved: false, myScoreId: 0,
+  dragItem: null, dragX: 0, dragY: 0, hintShown: false, smokeT: 0
+};
+let items = [], particles = [], popups = [], snow = [], houses = [], lights = [], smoke = [];
+let skyGrad = null; // cached: creating a gradient every frame is wasteful
+let bgCanvas = null; // static scenery pre-rendered once per day (perf: avoids ~100 path ops/frame)
+function getSky(){
+  if(!skyGrad){
+    skyGrad = ctx.createLinearGradient(0, 0, 0, H);
+    skyGrad.addColorStop(0, "#0b1e3a"); skyGrad.addColorStop(0.55, "#143a5e"); skyGrad.addColorStop(1, "#1b4d6b");
+  }
+  return skyGrad;
+}
+function buildBackground(){
+  // Everything that does not move each frame: sky, moon, village, workshop,
+  // tree, snowman, ground. Rebuilt when the day (decorations) changes.
+  bgCanvas = document.createElement("canvas");
+  bgCanvas.width = W * dpr; bgCanvas.height = H * dpr;
+  const b = bgCanvas.getContext("2d");
+  b.scale(dpr, dpr);
+  b.fillStyle = getSky(); b.fillRect(0, 0, W, H);
+  if(state.day >= 9){ b.fillStyle = "rgba(105,240,174,.13)"; b.beginPath(); b.ellipse(W * 0.7, 120, 260, 60, -0.25, 0, 6.29); b.fill(); }
+  b.fillStyle = "#fffde7"; b.beginPath(); b.arc(W - 96, 110, 42, 0, 6.29); b.fill();
+  b.fillStyle = "rgba(255,253,231,.25)"; b.beginPath(); b.arc(W - 96, 110, 58, 0, 6.29); b.fill();
+  b.fillStyle = "#e8e4c9"; b.beginPath(); b.arc(W - 108, 100, 8, 0, 6.29); b.arc(W - 82, 122, 6, 0, 6.29); b.fill();
+  for(const h of houses){
+    b.fillStyle = "#0a1626";
+    b.fillRect(h.x, H - 150 - h.h, h.w, h.h + 60);
+    if(h.roof){ b.beginPath(); b.moveTo(h.x - 6, H - 150 - h.h); b.lineTo(h.x + h.w / 2, H - 178 - h.h); b.lineTo(h.x + h.w + 6, H - 150 - h.h); b.closePath(); b.fill(); }
+    h.wins.forEach((lit, k) => {
+      if(!lit) return;
+      b.fillStyle = "#ffd54f";
+      b.fillRect(h.x + 10 + (k % 2) * (h.w / 2 - 6), H - 140 - h.h + Math.floor(k / 2) * 30, 12, 16);
+    });
+  }
+  drawWorkshop(b);
+  drawTree(b);
+  drawSnowman(b);
+  // snow ground
+  b.fillStyle = "#e8eef2"; b.beginPath(); b.ellipse(W / 2, H + 40, W * 0.75, 130, 0, Math.PI, 2 * Math.PI); b.fill();
+  b.fillStyle = "#d7e3ea"; b.beginPath(); b.ellipse(W * 0.2, H + 60, 220, 60, 0, Math.PI, 2 * Math.PI); b.fill();
+}
+
+/* background scenery, fixed per load */
+(function buildScenery(){
+  const r = mulberry32(20261225);
+  for(let i = 0; i < 90; i++) snow.push({ x: r() * W, y: r() * H, s: 1 + r() * 2.6, v: 12 + r() * 26, ph: r() * 6.28 });
+  let x = -20;
+  while(x < W + 40){
+    const w = 60 + r() * 90, h = 60 + r() * 90;
+    const wins = []; for(let k = 0; k < 4; k++) wins.push(r() > 0.45);
+    houses.push({ x, w, h, wins, roof: r() > 0.5 });
+    x += w + 8 + r() * 30;
+  }
+  for(let i = 0; i < 46; i++) lights.push({ x: (i / 45) * W, y: 26 + Math.sin(i * 0.55) * 14, c: ["#ff5252", "#ffd54f", "#69f0ae", "#40c4ff"][i % 4], ph: r() * 6.28 });
+})();
+
+/* ---------- input: mouse / touch / keys / drag-and-drop ---------- */
+function pointerPos(e){
+  const r = canvas.getBoundingClientRect();
+  return { x: Math.max(0, Math.min(W, (e.clientX - r.left) * (W / r.width))),
+           y: Math.max(0, Math.min(H, (e.clientY - r.top) * (H / r.height))) };
+}
+canvas.addEventListener("pointermove", (e) => {
+  const p = pointerPos(e);
+  if(state.dragItem){ state.dragX = p.x; state.dragY = p.y; state.dragItem.x = p.x; state.dragItem.y = p.y; }
+  else state.basketTX = Math.max(52, Math.min(W - 52, p.x));
+});
+canvas.addEventListener("pointerdown", (e) => {
+  const p = pointerPos(e);
+  if(state.mode !== "playing") return;
+  // grab the topmost falling item under the pointer (drag-and-drop)
+  for(let i = items.length - 1; i >= 0; i--){
+    const it = items[i];
+    if(Math.abs(it.x - p.x) < 46 && Math.abs(it.y - p.y) < 46){
+      state.dragItem = it; it.dragged = true; it.vy = 0; state.dragX = p.x; state.dragY = p.y;
+      try{ canvas.setPointerCapture(e.pointerId); }catch(err){}
+      return;
+    }
+  }
+  state.basketTX = Math.max(52, Math.min(W - 52, p.x));
+});
+canvas.addEventListener("pointerup", () => {
+  const it = state.dragItem;
+  if(!it) return;
+  state.dragItem = null; it.dragged = false;
+  if(it.x >= BENCH.x0 && it.x <= BENCH.x1 && it.y >= BENCH.y0 && it.y <= BENCH.y1){
+    if(it.type === "bare"){ wrapItem(it); return; }
+    // other items just drop off the bench and keep falling
+    it.vy = 110;
+    return;
+  }
+  const basketW = 118;
+  if(it.y > GROUND_Y - 80 && Math.abs(it.x - state.basketX) < basketW / 2 + it.size * 0.3){ catchItem(it); removeItem(it); return; }
+  it.vy = 120; // dropped mid-air: keeps falling
+});
+canvas.addEventListener("pointercancel", () => { if(state.dragItem){ state.dragItem.dragged = false; state.dragItem.vy = 120; state.dragItem = null; } });
+const keys = {};
+window.addEventListener("keydown", (e) => {
+  keys[e.key] = true;
+  if(e.key === "ArrowLeft" || e.key === "ArrowRight") e.preventDefault();
+  if((e.key === "Enter" || e.key === " ") && state.mode === "menu") startCampaign();
+});
+window.addEventListener("keyup", (e) => { keys[e.key] = false; });
+
+/* ---------- items ---------- */
+const GIFT_DEFS = [
+  { type: "gift", color: "#e53935", ribbon: "#ffd54f", size: 34, value: 10 },
+  { type: "gift", color: "#43a047", ribbon: "#fff176", size: 42, value: 20 },
+  { type: "gift", color: "#1e88e5", ribbon: "#ffca28", size: 50, value: 30 },
+  { type: "gold", color: "#ffb300", ribbon: "#fff8e1", size: 44, value: 50 },
+];
+const POWERS = ["magnet", "shield", "slow", "star"];
+function pickType(){
+  const day = state.day, roll = rng();
+  const coalW = Math.min(0.18, 0.09 + day * 0.008);
+  if(roll < 0.035) return { type: "power", power: POWERS[Math.floor(rng() * POWERS.length)], size: 40 };
+  if(roll < 0.075) return { type: "gold", color: "#ffb300", ribbon: "#fff8e1", size: 44, value: 50 };
+  if(roll < 0.075 + 0.14) return { type: "bare", color: "#8d6e63", ribbon: null, size: 42, value: 5 };
+  if(roll < 0.215 + coalW) return { type: "coal", color: "#212121", ribbon: "#616161", size: 40, value: -15 };
+  const g = rng();
+  if(g < 0.4) return GIFT_DEFS[0];
+  if(g < 0.75) return GIFT_DEFS[1];
+  return GIFT_DEFS[2];
+}
+function spawn(){
+  const def = pickType();
+  const speedBase = 140 + state.day * 10 + state.elapsed * 2;
+  items.push({
+    x: 30 + rng() * (W - 60), y: -50, vy: speedBase * (0.85 + rng() * 0.5),
+    rot: (rng() - 0.5) * 0.6, vr: (rng() - 0.5) * 1.6,
+    size: def.size, type: def.type, value: def.value || 0,
+    color: def.color, ribbon: def.ribbon, power: def.power || null,
+    spark: rng() * 6.28, dragged: false
+  });
+  if(def.type === "bare" && !state.hintShown){
+    state.hintShown = true;
+    popup(W - 110, GROUND_Y - 180, "Drag brown boxes here to wrap!", "#ffd54f");
+  }
+}
+
+/* ---------- particles & popups ---------- */
+function burst(x, y, color, n, speed){
+  for(let i = 0; i < n; i++){
+    const a = Math.random() * 6.283, v = (speed || 160) * (0.4 + Math.random() * 0.8);
+    particles.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 60, life: 0.55 + Math.random() * 0.3, t: 0, color, size: 3 + Math.random() * 4 });
+  }
+  if(particles.length > 220) particles.splice(0, particles.length - 220);
+}
+function popup(x, y, text, color){ popups.push({ x: Math.max(70, Math.min(W - 70, x)), y, text, color, t: 0, life: 1.1 }); }
+function removeItem(it){ const i = items.indexOf(it); if(i >= 0) items.splice(i, 1); }
+
+/* ---------- scoring ---------- */
+function multFor(combo){ return combo >= 15 ? 5 : combo >= 10 ? 4 : combo >= 6 ? 3 : combo >= 3 ? 2 : 1; }
+function nicePct(){
+  const total = state.gifts + state.wrapped + state.coal;
+  return total === 0 ? 100 : Math.round(((state.gifts + state.wrapped) / total) * 100);
+}
+function elfTitle(nice){
+  return nice >= 95 ? "Santa's Star Elf" : nice >= 80 ? "Head Elf" : nice >= 60 ? "Trusted Elf" : nice >= 40 ? "Elf in Training" : "Coal Keeper";
+}
+function addScore(pts){ state.dayScore += pts; state.score = state.totalScore + state.dayScore; }
+function wrapItem(it){
+  // bare gift dragged to the wrapping bench: wrapped for 25 + combo
+  removeItem(it);
+  state.wrapped++; state.dayGifts++; state.combo++; state.bestCombo = Math.max(state.bestCombo, state.combo);
+  state.mult = multFor(state.combo);
+  const pts = 25 * state.mult * (state.doubleUntil > state.elapsed ? 2 : 1);
+  addScore(pts);
+  burst(it.x, it.y, "#ffd54f", 22, 220);
+  popup(it.x, it.y - 10, "Wrapped! +" + pts, "#ffd54f");
+  sfx.wrap();
+  if(state.combo === 3 || state.combo === 6 || state.combo === 10 || state.combo === 15){ state.shake = Math.max(state.shake, 5); popup(W / 2, 300, "COMBO x" + state.mult + "!", "#ffb300"); }
+}
+function catchItem(it){
+  const cx = it.x, cy = it.y + it.size * 0.4;
+  if(it.type === "coal"){
+    if(state.shield){
+      state.shield = false; popup(cx, cy, "Shield saved you!", "#90caf9"); sfx.power(); burst(cx, cy, "#90caf9", 14, 200);
+      return;
+    }
+    state.coal++; state.combo = 0; state.mult = 1;
+    state.dayScore = Math.max(0, state.dayScore + it.value);
+    state.score = state.totalScore + state.dayScore;
+    state.shake = 14; burst(cx, cy, "#424242", 18, 220); popup(cx, cy, "-15  COAL!", "#ef5350"); sfx.coal();
+    return;
+  }
+  if(it.type === "power"){ applyPower(it.power, cx, cy); return; }
+  state.gifts++; state.dayGifts++; state.combo++; state.bestCombo = Math.max(state.bestCombo, state.combo);
+  state.mult = multFor(state.combo);
+  const pts = it.value * state.mult * (state.doubleUntil > state.elapsed ? 2 : 1);
+  addScore(pts);
+  burst(cx, cy, it.color, it.type === "gold" ? 22 : 12, 200);
+  popup(cx, cy, "+" + pts + (state.mult > 1 ? "  x" + state.mult : ""), it.type === "gold" ? "#ffd54f" : "#ffffff");
+  if(it.type === "gold") sfx.gold(); else sfx.catch(state.combo);
+  if(state.combo === 3 || state.combo === 6 || state.combo === 10 || state.combo === 15){ state.shake = Math.max(state.shake, 5); popup(W / 2, 300, "COMBO x" + state.mult + "!", "#ffb300"); }
+}
+function applyPower(power, x, y){
+  if(power === "magnet"){ state.magnetUntil = state.elapsed + 5; popup(x, y, "MAGNET 5s", "#40c4ff"); }
+  if(power === "shield"){ state.shield = true; popup(x, y, "SHIELD!", "#90caf9"); }
+  if(power === "slow"){ state.slowUntil = state.elapsed + 4; popup(x, y, "SNOW SLOW 4s", "#b3e5fc"); }
+  if(power === "star"){ state.doubleUntil = state.elapsed + 6; popup(x, y, "2x POINTS 6s", "#ffd54f"); }
+  burst(x, y, "#fff176", 16, 200); sfx.power();
+}
+
+/* ---------- update ---------- */
+function update(dt){
+  state.elapsed += dt;
+  state.time = Math.max(0, DAY_SECONDS - state.elapsed);
+  if(state.time <= 10.5 && state.time > 0 && Math.ceil(state.time) !== Math.ceil(state.time + dt)) sfx.tick();
+  if(state.time <= 0){ endDay(); return; }
+
+  const keySpeed = 620 * dt;
+  if(keys.ArrowLeft || keys.a || keys.A) state.basketTX -= keySpeed;
+  if(keys.ArrowRight || keys.d || keys.D) state.basketTX += keySpeed;
+  state.basketTX = Math.max(52, Math.min(W - 52, state.basketTX));
+  state.basketX += (state.basketTX - state.basketX) * Math.min(1, dt * 14);
+
+  state.spawnT -= dt;
+  if(state.spawnT <= 0){
+    spawn();
+    state.spawnT = Math.max(0.34, 0.95 - state.day * 0.04 - state.elapsed * 0.004) * (0.8 + rng() * 0.4);
+  }
+
+  const slow = state.slowUntil > state.elapsed ? 0.5 : 1;
+  const basketW = 118;
+  for(let i = items.length - 1; i >= 0; i--){
+    const it = items[i];
+    if(it.dragged) continue; // held by the player
+    if(state.magnetUntil > state.elapsed && it.type !== "coal"){
+      const dx = state.basketX - it.x;
+      if(Math.abs(dx) < 190 && it.y > H * 0.25) it.x += Math.sign(dx) * 260 * dt;
+    }
+    it.y += it.vy * slow * dt;
+    it.rot += it.vr * dt;
+    const caught = it.y + it.size * 0.5 >= GROUND_Y - 46 && it.y + it.size * 0.5 <= GROUND_Y + 26 && Math.abs(it.x - state.basketX) < basketW / 2 + it.size * 0.3;
+    if(caught){ catchItem(it); items.splice(i, 1); continue; }
+    if(it.y - it.size > H){
+      if(it.type === "gift" || it.type === "gold" || it.type === "bare"){ state.combo = 0; state.mult = 1; burst(it.x, H - 8, "#eceff1", 8, 90); }
+      items.splice(i, 1);
+    }
+  }
+  for(let i = particles.length - 1; i >= 0; i--){
+    const p = particles[i]; p.t += dt;
+    if(p.t >= p.life){ particles.splice(i, 1); continue; }
+    p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 420 * dt;
+  }
+  for(let i = popups.length - 1; i >= 0; i--){
+    const p = popups[i]; p.t += dt; p.y -= 42 * dt;
+    if(p.t >= p.life) popups.splice(i, 1);
+  }
+  for(const f of snow){ f.y += f.v * dt; f.x += Math.sin(state.elapsed + f.ph) * 12 * dt; if(f.y > H){ f.y = -4; f.x = Math.random() * W; } }
+  // chimney smoke
+  state.smokeT -= dt;
+  if(state.smokeT <= 0){
+    state.smokeT = 0.45;
+    smoke.push({ x: 566 + (Math.random() - 0.5) * 8, y: 668, t: 0, life: 2.4, size: 8 + Math.random() * 6 });
+  }
+  for(let i = smoke.length - 1; i >= 0; i--){
+    const s = smoke[i]; s.t += dt; s.y -= 26 * dt; s.x += 12 * dt; s.size += 14 * dt;
+    if(s.t >= s.life) smoke.splice(i, 1);
+  }
+  state.shake = Math.max(0, state.shake - dt * 26);
+  const sleighEvery = state.day >= 12 ? 12 : 24;
+  if(state.sleighT > sleighEvery){ state.sleighT = 0; state.sleighX = -140; }
+  if(state.sleighX !== null){ state.sleighX += 260 * dt; if(state.sleighX > W + 160) state.sleighX = null; }
+  state.sleighT += dt;
+  updateHUD();
+}
+
+/* ---------- render: the workshop yard ---------- */
+function drawGift(it){
+  ctx.save(); ctx.translate(it.x, it.y); ctx.rotate(it.rot);
+  const s = it.size, h = s / 2;
+  ctx.fillStyle = "rgba(0,0,0,.25)";
+  ctx.fillRect(-h + 3, -h + 5, s, s);
+  if(it.type === "bare"){
+    ctx.fillStyle = it.color; ctx.fillRect(-h, -h, s, s);
+    ctx.strokeStyle = "#5d4037"; ctx.lineWidth = 2; ctx.strokeRect(-h, -h, s, s);
+    ctx.strokeStyle = "rgba(93,64,55,.9)"; ctx.beginPath(); ctx.moveTo(-h, 0); ctx.lineTo(h, 0); ctx.moveTo(0, -h); ctx.lineTo(0, h); ctx.stroke();
+    ctx.fillStyle = "#fff"; ctx.font = "bold 13px 'Trebuchet MS', sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.fillText("WRAP ME", 0, h + 14);
+  } else {
+    ctx.fillStyle = it.color; ctx.fillRect(-h, -h, s, s);
+    ctx.strokeStyle = "rgba(255,255,255,.55)"; ctx.lineWidth = 1.5; ctx.strokeRect(-h, -h, s, s);
+    ctx.fillStyle = it.ribbon;
+    ctx.fillRect(-4, -h, 8, s); ctx.fillRect(-h, -4, s, 8);
+    ctx.beginPath(); ctx.ellipse(-7, -h - 3, 8, 5, -0.5, 0, 6.29); ctx.ellipse(7, -h - 3, 8, 5, 0.5, 0, 6.29); ctx.fill();
+  }
+  if(it.type === "gold"){
+    const tw = 0.5 + 0.5 * Math.sin(state.elapsed * 6 + it.spark);
+    ctx.fillStyle = `rgba(255,255,255,${0.5 + tw * 0.5})`;
+    ctx.beginPath(); ctx.arc(-h - 6, -h - 6, 3 + tw * 2, 0, 6.29); ctx.arc(h + 6, h + 4, 2 + tw * 2, 0, 6.29); ctx.fill();
+  }
+  ctx.restore();
+}
+function drawCoal(it){
+  ctx.save(); ctx.translate(it.x, it.y); ctx.rotate(it.rot);
+  ctx.fillStyle = "#212121";
+  ctx.beginPath();
+  ctx.moveTo(-18, 6); ctx.lineTo(-12, -14); ctx.lineTo(2, -18); ctx.lineTo(16, -8); ctx.lineTo(18, 8); ctx.lineTo(6, 16); ctx.lineTo(-10, 14); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = "rgba(255,255,255,.28)";
+  ctx.beginPath(); ctx.moveTo(-12, -14); ctx.lineTo(2, -18); ctx.lineTo(8, -8); ctx.lineTo(-6, -6); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = "#ef5350"; ctx.beginPath(); ctx.arc(2, 2, 3, 0, 6.29); ctx.fill();
+  ctx.restore();
+}
+function drawPower(it){
+  const bob = Math.sin(state.elapsed * 5 + it.spark) * 3;
+  ctx.save(); ctx.translate(it.x, it.y + bob);
+  ctx.fillStyle = "rgba(255,241,118,.25)"; ctx.beginPath(); ctx.arc(0, 0, 26, 0, 6.29); ctx.fill();
+  ctx.strokeStyle = "#fff176"; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(0, 0, 22, 0, 6.29); ctx.stroke();
+  ctx.fillStyle = "#fff";
+  ctx.font = "bold 26px 'Trebuchet MS', sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+  const glyph = { magnet: "🧲", shield: "🛡", slow: "❄", star: "★" }[it.power] || "★";
+  ctx.fillText(glyph, 0, 1);
+  ctx.restore();
+}
+function drawSack(){
+  const x = state.basketX, y = GROUND_Y - 20;
+  ctx.save(); ctx.translate(x, y);
+  if(state.shield){ ctx.strokeStyle = "rgba(144,202,249,.9)"; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(0, -6, 62, 0, 6.29); ctx.stroke(); }
+  if(state.magnetUntil > state.elapsed){ ctx.strokeStyle = "rgba(64,196,255,.7)"; ctx.lineWidth = 2; ctx.setLineDash([8, 8]); ctx.beginPath(); ctx.arc(0, -6, 78, 0, 6.29); ctx.stroke(); ctx.setLineDash([]); }
+  ctx.fillStyle = "#b71c1c";
+  ctx.beginPath(); ctx.moveTo(-52, -34); ctx.quadraticCurveTo(-58, 26, -30, 30); ctx.lineTo(30, 30); ctx.quadraticCurveTo(58, 26, 52, -34); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = "#8e0000"; ctx.fillRect(-52, -34, 104, 10);
+  ctx.strokeStyle = "#ffb300"; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(-52, -24); ctx.lineTo(52, -24); ctx.stroke();
+  ctx.fillStyle = "#e53935"; ctx.beginPath(); ctx.ellipse(0, -40, 26, 12, 0, 0, 6.29); ctx.fill();
+  ctx.fillStyle = "#ffb300"; ctx.fillRect(-4, -48, 8, 10);
+  ctx.fillStyle = "#ffd54f"; ctx.beginPath();
+  for(let i = 0; i < 10; i++){ const r = i % 2 === 0 ? 14 : 6, a = -Math.PI / 2 + i * Math.PI / 5; ctx[i ? "lineTo" : "moveTo"](Math.cos(a) * r, -2 + Math.sin(a) * r); }
+  ctx.closePath(); ctx.fill();
+  ctx.restore();
+}
+function drawBench(){
+  const dragging = !!state.dragItem;
+  const over = dragging && state.dragX >= BENCH.x0 && state.dragX <= BENCH.x1 && state.dragY >= BENCH.y0 && state.dragY <= BENCH.y1;
+  ctx.save();
+  if(over){ ctx.shadowColor = "#ffd54f"; ctx.shadowBlur = 26; }
+  // bench table
+  ctx.fillStyle = "#6d4c41"; ctx.fillRect(BENCH.x0, BENCH.y1 - 46, BENCH.x1 - BENCH.x0, 12);
+  ctx.fillStyle = "#5d4037";
+  ctx.fillRect(BENCH.x0 + 10, BENCH.y1 - 34, 10, 34); ctx.fillRect(BENCH.x1 - 20, BENCH.y1 - 34, 10, 34);
+  // ribbon spool + scissors
+  ctx.fillStyle = "#e53935"; ctx.beginPath(); ctx.arc(BENCH.x0 + 42, BENCH.y1 - 62, 14, 0, 6.29); ctx.fill();
+  ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.arc(BENCH.x0 + 42, BENCH.y1 - 62, 5, 0, 6.29); ctx.fill();
+  ctx.strokeStyle = "#b0bec5"; ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.moveTo(BENCH.x0 + 84, BENCH.y1 - 58); ctx.lineTo(BENCH.x0 + 104, BENCH.y1 - 78); ctx.moveTo(BENCH.x0 + 104, BENCH.y1 - 58); ctx.lineTo(BENCH.x0 + 84, BENCH.y1 - 78); ctx.stroke();
+  // sign
+  ctx.shadowBlur = 0;
+  ctx.fillStyle = over ? "#ffd54f" : "#fff8e1";
+  ctx.font = "bold 20px 'Trebuchet MS', sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+  ctx.fillText("WRAP HERE", (BENCH.x0 + BENCH.x1) / 2, BENCH.y0 + 16);
+  ctx.font = "bold 12px 'Trebuchet MS', sans-serif"; ctx.fillStyle = "#ffe082";
+  ctx.fillText("drag brown boxes", (BENCH.x0 + BENCH.x1) / 2, BENCH.y0 + 38);
+  ctx.restore();
+}
+function drawWorkshop(g){
+  // Santa's workshop building (background, right side)
+  g.save();
+  g.fillStyle = "#3e2723"; g.fillRect(430, 660, 250, 204);
+  g.fillStyle = "#4e342e"; g.beginPath(); g.moveTo(420, 660); g.lineTo(555, 580); g.lineTo(690, 660); g.closePath(); g.fill();
+  g.fillStyle = "#eceff1"; g.beginPath(); g.moveTo(420, 660); g.lineTo(555, 580); g.lineTo(690, 660); g.lineTo(678, 660); g.lineTo(555, 596); g.lineTo(432, 660); g.closePath(); g.fill();
+  // door + windows
+  g.fillStyle = "#ffb300"; g.fillRect(530, 770, 50, 94);
+  g.fillStyle = "#5d4037"; g.fillRect(530, 770, 50, 94); g.fillStyle = "#ffb300"; g.fillRect(538, 778, 34, 40);
+  g.fillStyle = "#ffd54f";
+  g.fillRect(452, 700, 34, 30); g.fillRect(624, 700, 34, 30);
+  g.strokeStyle = "#3e2723"; g.lineWidth = 2;
+  g.strokeRect(452, 700, 34, 30); g.strokeRect(624, 700, 34, 30);
+  // sign
+  g.fillStyle = "#fff8e1"; g.fillRect(448, 636, 214, 26);
+  g.fillStyle = "#8e0000"; g.font = "bold 15px 'Trebuchet MS', sans-serif"; g.textAlign = "center"; g.textBaseline = "middle";
+  g.fillText("SANTA'S WORKSHOP", 555, 650);
+  // chimney
+  g.fillStyle = "#4e342e"; g.fillRect(556, 596, 22, 72);
+  g.restore();
+}
+function drawTree(g){
+  if(state.day < 3) return;
+  const tx = 96, ty = 800; // base center
+  g.save();
+  g.fillStyle = "#5d4037"; g.fillRect(tx - 10, ty - 6, 20, 26);
+  g.fillStyle = "#2e7d32";
+  g.beginPath(); g.moveTo(tx - 62, ty - 10); g.lineTo(tx, ty - 96); g.lineTo(tx + 62, ty - 10); g.closePath(); g.fill();
+  g.beginPath(); g.moveTo(tx - 50, ty - 70); g.lineTo(tx, ty - 146); g.lineTo(tx + 50, ty - 70); g.closePath(); g.fill();
+  g.beginPath(); g.moveTo(tx - 36, ty - 122); g.lineTo(tx, ty - 186); g.lineTo(tx + 36, ty - 122); g.closePath(); g.fill();
+  // ornaments
+  const orn = [["#e53935", tx - 30, ty - 40], ["#ffb300", tx + 26, ty - 56], ["#40c4ff", tx - 12, ty - 96], ["#e53935", tx + 16, ty - 118], ["#ffb300", tx - 6, ty - 150]];
+  for(const [c, ox, oy] of orn){ g.fillStyle = c; g.beginPath(); g.arc(ox, oy, 6, 0, 6.29); g.fill(); }
+  if(state.day >= 5){ // twinkling lights
+    for(let i = 0; i < 10; i++){
+      const tw = 0.4 + 0.6 * Math.abs(Math.sin(state.elapsed * 3 + i * 1.3));
+      g.globalAlpha = tw; g.fillStyle = ["#ff5252", "#ffd54f", "#69f0ae", "#40c4ff"][i % 4];
+      g.beginPath(); g.arc(tx - 44 + (i % 5) * 22, ty - 30 - Math.floor(i / 5) * 52, 3.5, 0, 6.29); g.fill();
+    }
+    g.globalAlpha = 1;
+  }
+  if(state.day >= 10){ // star on top
+    g.fillStyle = "#ffd54f"; g.beginPath();
+    for(let i = 0; i < 10; i++){ const r = i % 2 === 0 ? 14 : 6, a = -Math.PI / 2 + i * Math.PI / 5; ctx[i ? "lineTo" : "moveTo"](tx + Math.cos(a) * r, ty - 196 + Math.sin(a) * r); }
+    g.closePath(); g.fill();
+  }
+  g.restore();
+}
+function drawSnowman(g){
+  if(state.day < 7) return;
+  const sx = 250, sy = 830;
+  g.save();
+  g.fillStyle = "#eceff1";
+  g.beginPath(); g.arc(sx, sy, 34, 0, 6.29); g.fill();
+  g.beginPath(); g.arc(sx, sy - 52, 26, 0, 6.29); g.fill();
+  g.fillStyle = "#212121";
+  g.beginPath(); g.arc(sx - 9, sy - 58, 3.5, 0, 6.29); g.arc(sx + 9, sy - 58, 3.5, 0, 6.29); g.fill();
+  g.fillStyle = "#ef6c00"; g.beginPath(); g.moveTo(sx, sy - 50); g.lineTo(sx + 22, sy - 46); g.lineTo(sx, sy - 44); g.closePath(); g.fill();
+  g.fillStyle = "#c62828"; g.fillRect(sx - 26, sy - 34, 52, 10);
+  g.fillStyle = "#212121"; g.fillRect(sx - 16, sy - 58, 32, 22); g.fillRect(sx - 24, sy - 38, 48, 6);
+  g.restore();
+}
+function render(){
+  ctx.clearRect(0, 0, W, H);
+  ctx.save();
+  if(state.shake > 0) ctx.translate((Math.random() - 0.5) * state.shake, (Math.random() - 0.5) * state.shake);
+  if(!bgCanvas) buildBackground();
+  ctx.drawImage(bgCanvas, 0, 0, W, H);
+  // chimney smoke (dynamic, drawn over the baked background)
+  for(const s of smoke){
+    ctx.fillStyle = `rgba(207,216,220,${Math.max(0, 0.55 * (1 - s.t / s.life))})`;
+    ctx.beginPath(); ctx.arc(s.x, s.y, s.size, 0, 6.29); ctx.fill();
+  }
+  // twinkling string lights (cheap rects, not arcs)
+  for(const l of lights){
+    const tw = 0.55 + 0.45 * Math.sin(state.elapsed * 3 + l.ph);
+    ctx.globalAlpha = tw; ctx.fillStyle = l.c;
+    ctx.fillRect(l.x - 3, l.y - 3, 6, 6);
+  }
+  ctx.globalAlpha = 1;
+  if(state.sleighX !== null){
+    ctx.fillStyle = "#0a1420";
+    const sx = state.sleighX, sy = 190;
+    ctx.beginPath(); ctx.moveTo(sx - 46, sy); ctx.quadraticCurveTo(sx, sy + 16, sx + 46, sy); ctx.lineTo(sx + 30, sy - 12); ctx.lineTo(sx - 30, sy - 12); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = "#ffd54f"; ctx.beginPath(); ctx.arc(sx + 52, sy - 4, 3, 0, 6.29); ctx.fill();
+  }
+  drawBench();
+  for(const it of items){
+    if(it.type === "coal") drawCoal(it);
+    else if(it.type === "power") drawPower(it);
+    else drawGift(it);
+  }
+  // dragged item glows
+  if(state.dragItem){
+    ctx.strokeStyle = "rgba(255,213,79,.9)"; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.arc(state.dragItem.x, state.dragItem.y, state.dragItem.size * 0.75, 0, 6.29); ctx.stroke();
+  }
+  drawSack();
+  for(const p of particles){
+    ctx.globalAlpha = Math.max(0, 1 - p.t / p.life);
+    ctx.fillStyle = p.color; ctx.fillRect(p.x - p.size / 2, p.y - p.size / 2, p.size, p.size);
+  }
+  ctx.globalAlpha = 1;
+  ctx.textAlign = "center"; ctx.textBaseline = "middle";
+  for(const p of popups){
+    ctx.globalAlpha = Math.max(0, 1 - p.t / p.life);
+    ctx.font = "bold 26px 'Trebuchet MS', sans-serif";
+    ctx.lineWidth = 4; ctx.strokeStyle = "rgba(0,0,0,.7)"; ctx.strokeText(p.text, p.x, p.y);
+    ctx.fillStyle = p.color; ctx.fillText(p.text, p.x, p.y);
+  }
+  ctx.globalAlpha = 1;
+  ctx.fillStyle = "rgba(255,255,255,.85)";
+  for(const f of snow){ ctx.fillRect(f.x - f.s / 2, f.y - f.s / 2, f.s, f.s); }
+  ctx.textAlign = "left"; ctx.font = "bold 15px 'Trebuchet MS', sans-serif";
+  let py = 52;
+  const timers = [];
+  if(state.magnetUntil > state.elapsed) timers.push(["🧲 Magnet " + Math.ceil(state.magnetUntil - state.elapsed) + "s", "#40c4ff"]);
+  if(state.slowUntil > state.elapsed) timers.push(["❄ Slow " + Math.ceil(state.slowUntil - state.elapsed) + "s", "#b3e5fc"]);
+  if(state.doubleUntil > state.elapsed) timers.push(["★ 2x " + Math.ceil(state.doubleUntil - state.elapsed) + "s", "#ffd54f"]);
+  if(state.shield) timers.push(["🛡 Shield ready", "#90caf9"]);
+  for(const [t, c] of timers){ ctx.fillStyle = c; ctx.fillText(t, 14, py); py += 22; }
+  ctx.restore();
+}
+
+/* ---------- HUD ---------- */
+function fmtTime(s){ const m = Math.floor(s / 60), r = Math.ceil(s % 60); return m + ":" + String(r === 60 ? 0 : r).padStart(2, "0"); }
+function updateHUD(){
+  $("dayPill").textContent = "Day " + state.day + "/12";
+  $("scorePill").textContent = "Score " + state.score;
+  $("timePill").textContent = fmtTime(state.time);
+  $("timePill").classList.toggle("warn", state.time <= 10 && state.mode === "playing");
+  $("quotaPill").textContent = "Gifts " + Math.min(state.dayGifts, quotaFor(state.day)) + "/" + quotaFor(state.day);
+  const cp = $("comboPill");
+  if(state.mult > 1){ cp.textContent = "Combo x" + state.mult + " (" + state.combo + ")"; cp.classList.add("on"); }
+  else cp.classList.remove("on");
+  const n = nicePct();
+  $("niceFill").style.width = n + "%";
+  $("niceLabel").textContent = "Nice-O-Meter " + n + "%";
+}
+
+/* ---------- leaderboard API ---------- */
+async function apiGet(all){
+  const res = await fetch(FN_URL + (all ? "?all=1" : ""));
+  if(!res.ok) throw new Error("HTTP " + res.status);
+  return res.json();
+}
+async function renderBoard(all){
+  const list = $("board");
+  try{
+    const data = await apiGet(all);
+    $("boardNote").textContent = data.scope === "all"
+      ? "All-time top 10 across every daily route."
+      : "Top 10 on today's route (" + data.date + "). Same falling pattern for everyone.";
+    if(!data.top.length){ list.innerHTML = "<li>No scores yet today — be the first!</li>"; return; }
+    list.innerHTML = data.top.map((e, i) =>
+      `<li class="${e.ts === state.myScoreId ? "me" : ""}"><span>${i + 1}. <span class="nm">${escapeHtml(e.name)}</span></span><span>${e.score} pts · ${e.nice}% nice</span></li>`).join("");
+    if(!all && data.top.length){
+      const b = data.top[0];
+      $("bestLine").textContent = "Today's best: " + b.name + " — " + b.score + " pts. Same route as yours. Beat the world!";
+    }
+  }catch(err){
+    list.innerHTML = "<li>Leaderboard offline right now — your game still works, scores will sync when it is back.</li>";
+    $("boardNote").textContent = "";
+  }
+}
+function escapeHtml(s){ return String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); }
+$("tabToday").addEventListener("click", () => { $("tabToday").classList.add("on"); $("tabAll").classList.remove("on"); renderBoard(false); });
+$("tabAll").addEventListener("click", () => { $("tabAll").classList.add("on"); $("tabToday").classList.remove("on"); renderBoard(true); });
+
+async function fetchSeed(){
+  try{
+    const res = await fetch(FN_URL + "?seed=1");
+    if(!res.ok) throw new Error("HTTP " + res.status);
+    const data = await res.json();
+    state.seed = data.seed;
+    $("seedLine").textContent = data.date + " → " + data.seed;
+  }catch(err){
+    $("seedLine").textContent = todayStr() + " → " + state.seed + " (local fallback)";
+  }
+}
+
+/* ---------- advent strip ---------- */
+function renderAdvent(el, currentDay, done){
+  el.innerHTML = Array.from({ length: DAYS }, (_, i) => {
+    const d = i + 1;
+    const cls = d <= done ? "done" : (d === currentDay ? "now" : "");
+    return `<i class="${cls}">${d}</i>`;
+  }).join("");
+}
+
+/* ---------- campaign flow ---------- */
+function hideAllOverlays(){
+  $("startScreen").classList.add("hidden");
+  $("dayScreen").classList.add("hidden");
+  $("endScreen").classList.add("hidden");
+}
+function startCampaign(){
+  ac(); musicStart();
+  Object.assign(state, { mode: "playing", day: 1, daysDone: 0, totalScore: 0, dayScore: 0, score: 0, combo: 0, bestCombo: 0, gifts: 0, wrapped: 0, coal: 0, mult: 1, saved: false, myScoreId: 0 });
+  hideAllOverlays();
+  startDay(1);
+}
+function startDay(n){
+  state.day = n;
+  items = []; particles = []; popups = []; smoke = [];
+  Object.assign(state, { mode: "playing", time: DAY_SECONDS, dayScore: 0, dayGifts: 0, combo: 0, mult: 1, shake: 0, magnetUntil: 0, slowUntil: 0, doubleUntil: 0, shield: false, basketX: W / 2, basketTX: W / 2, elapsed: 0, spawnT: 0.25, dragItem: null });
+  rng = mulberry32(hashSeed(state.seed + ":day" + n)); // same route for everyone, per day
+  buildBackground(); // decorations depend on the day
+  // opening burst: gifts already falling so the first seconds hook instantly
+  for(let k = 0; k < 3; k++){ spawn(); items[items.length - 1].y = -40 - k * 90; }
+  updateHUD();
+  hideAllOverlays();
+}
+function endDay(){
+  const dayGot = state.dayGifts;
+  state.mode = "dayScreen";
+  if(dayGot >= quotaFor(state.day)){
+    state.totalScore += state.dayScore;
+    state.score = state.totalScore;
+    state.daysDone = state.day;
+    sfx.dayDone();
+    if(state.day >= DAYS){ showEnd(true); return; }
+    $("dayTitle").textContent = "Day " + state.day + " complete!";
+    $("dayText").textContent = "You saved " + dayGot + " gifts (+ " + state.dayScore + " pts). The workshop sparkles a little brighter — and tomorrow brings a faster storm.";
+    $("dayStats").innerHTML = "<span>Day score <b>" + state.dayScore + "</b></span><span>Total <b>" + state.totalScore + "</b></span><span>Nice <b>" + nicePct() + "%</b></span>";
+    $("nextBtn").textContent = "Next day — Day " + (state.day + 1);
+    $("nextBtn").onclick = () => startDay(state.day + 1);
+    renderAdvent($("adventDay"), state.day + 1, state.daysDone);
+    $("dayScreen").classList.remove("hidden");
+  } else {
+    sfx.fail();
+    $("dayTitle").textContent = "Day " + state.day + " — not quite!";
+    $("dayText").textContent = "You saved " + dayGot + " of " + quotaFor(state.day) + " gifts. The elves are counting on you — try the day again.";
+    $("dayStats").innerHTML = "<span>Day score <b>" + state.dayScore + "</b></span><span>Total kept <b>" + state.totalScore + "</b></span><span>Nice <b>" + nicePct() + "%</b></span>";
+    $("nextBtn").textContent = "Retry Day " + state.day;
+    $("nextBtn").onclick = () => { state.dayScore = 0; startDay(state.day); };
+    renderAdvent($("adventDay"), state.day, state.daysDone);
+    $("dayScreen").classList.remove("hidden");
+  }
+}
+function showEnd(finished){
+  state.mode = "over";
+  musicStop(); sfx.dayDone();
+  $("endTitle").textContent = finished ? "Christmas is saved!" : "Run finished — nice work, elf!";
+  $("finalScore").textContent = state.totalScore;
+  $("elfTitle").textContent = "Title earned: " + elfTitle(nicePct());
+  $("statDays").textContent = state.daysDone + "/12";
+  $("statGifts").textContent = state.gifts;
+  $("statWrapped").textContent = state.wrapped;
+  $("statCoal").textContent = state.coal;
+  $("statCombo").textContent = state.bestCombo;
+  $("statNice").textContent = nicePct() + "%";
+  $("saveRow").style.display = "";
+  $("saveBtn").disabled = false;
+  $("rankNote").textContent = "";
+  hideAllOverlays();
+  $("endScreen").classList.remove("hidden");
+  $("nameInput").focus();
+}
+$("startBtn").addEventListener("click", startCampaign);
+$("againBtn").addEventListener("click", startCampaign);
+$("finishBtn").addEventListener("click", () => { showEnd(false); });
+$("saveBtn").addEventListener("click", async () => {
+  if(state.saved) return;
+  const name = $("nameInput").value.trim() || "Elf";
+  $("saveBtn").disabled = true;
+  $("rankNote").textContent = "Saving…";
+  try{
+    const res = await fetch(FN_URL, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name, score: state.totalScore, nice: nicePct() }) });
+    const data = await res.json();
+    if(!res.ok) throw new Error(data.error || "HTTP " + res.status);
+    state.saved = true;
+    state.myScoreId = data.top && data.rank > 0 ? data.top[data.rank - 1].ts : 0;
+    $("rankNote").textContent = data.rank > 0 ? "You ranked #" + data.rank + " today — beat the world!" : "Saved! Outside today's top 10 — play again to climb.";
+    $("saveRow").style.display = "none";
+    renderBoard(false);
+    $("tabToday").classList.add("on"); $("tabAll").classList.remove("on");
+  }catch(err){
+    $("rankNote").textContent = "Could not save right now — leaderboard is offline. Your score: " + state.totalScore;
+    $("saveBtn").disabled = false;
+  }
+});
+$("shareBtn").addEventListener("click", async () => {
+  const text = "I scored " + state.totalScore + " in Santa Gift Rush — " + state.daysDone + "/12 days, " + nicePct() + "% nice, " + elfTitle(nicePct()) + "! Can you beat me on today's route? " + location.href;
+  try{ await navigator.clipboard.writeText(text); $("rankNote").textContent = "Share text copied!"; }
+  catch{ $("rankNote").textContent = text; }
+});
+
+/* ---------- main loop ---------- */
+function loop(ts){
+  const dt = Math.min(0.05, state.lastTs ? (ts - state.lastTs) / 1000 : 0.016);
+  state.lastTs = ts;
+  if(state.mode === "playing") update(dt);
+  else { // gentle idle motion behind the menus
+    state.elapsed += dt;
+    for(const f of snow){ f.y += f.v * dt * 0.6; if(f.y > H){ f.y = -4; f.x = Math.random() * W; } }
+  }
+  render();
+  requestAnimationFrame(loop);
+}
+
+/* ---------- test hooks (documented in README) ---------- */
+window.SGR = {
+  get state(){ return state; },
+  get items(){ return items; },
+  get bench(){ return BENCH; },
+  start: startCampaign,
+  debugSetTimeLeft(s){ state.elapsed = DAY_SECONDS - s; },
+  debugDay(n){ startDay(n); },
+  debugCompleteDay(){ state.dayGifts = quotaFor(state.day); state.elapsed = DAY_SECONDS - 0.5; },
+  debugFailDay(){ state.dayGifts = 0; state.elapsed = DAY_SECONDS - 0.5; }
+};
+
+/* ---------- init ---------- */
+renderAdvent($("adventStart"), 1, 0);
+fetchSeed();
+renderBoard(false);
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>
